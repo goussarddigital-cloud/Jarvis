@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#030811">
+  <title>J.A.R.V.I.S | Goussard Digital</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="status-dot"></span>
+      <div><h2>J.A.R.V.I.S</h2><small>PERSONAL INTELLIGENCE SYSTEM</small></div>
+    </div>
+    <div class="system-status">
+      <span class="online-indicator"></span>
+      <span id="systemStatus">SYSTEM ONLINE</span>
+    </div>
+  </header>
+
+  <nav class="navigation">
+    <button class="nav-btn active" data-panel="home">COMMAND</button>
+    <button class="nav-btn" data-panel="development">DEVELOPMENT</button>
+    <button class="nav-btn" data-panel="research">RESEARCH</button>
+  </nav>
+
+  <main>
+    <section id="home" class="panel active">
+      <div class="intro">
+        <p class="eyebrow">PERSONAL AI INTERFACE</p>
+        <h1>Good evening, Sir.</h1>
+        <p class="subtitle">All systems are standing by.</p>
+      </div>
+
+      <div class="reactor" id="reactor">
+        <div class="reactor-grid"></div>
+        <div class="ring ring-one"></div>
+        <div class="ring ring-two"></div>
+        <div class="ring ring-three"></div>
+        <div class="ring ring-four"></div>
+        <div class="core"><span>J</span></div>
+      </div>
+
+      <div class="voice-status" id="status">JARVIS IS STANDING BY</div>
+      <div class="wave" id="wave">
+        <i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i>
+      </div>
+
+      <div class="conversation" id="conversation">
+        <div class="message jarvis-message">
+          <span class="message-label">J.A.R.V.I.S</span>
+          <p id="response">Good evening. I am online and ready to assist you.</p>
+        </div>
+      </div>
+
+      <div class="voice-controls">
+        <button id="mic" class="mic-button" aria-label="Start voice input"><span>🎙</span></button>
+        <p>TAP TO SPEAK</p>
+      </div>
+
+      <div class="command-box">
+        <input id="command" type="text" placeholder="Give JARVIS a command..." autocomplete="off">
+        <button id="send" aria-label="Send command">➤</button>
+      </div>
+
+      <div class="capabilities">
+        <p class="section-label">AVAILABLE SYSTEMS</p>
+        <div class="module-grid">
+          <button class="module" data-panel="development">
+            <span>⌘</span><h3>Web Development</h3><p>Website creation</p>
+          </button>
+          <button class="module" data-panel="research">
+            <span>◎</span><h3>Business Research</h3><p>Company intelligence</p>
+          </button>
+          <div class="module"><span>◈</span><h3>Automation</h3><p>Business workflows</p></div>
+          <div class="module"><span>◉</span><h3>Task Manager</h3><p>Personal operations</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="development" class="panel">
+      <p class="eyebrow">CREATIVE INTELLIGENCE</p>
+      <h1>Web Development</h1>
+      <p class="subtitle">Create, preview and refine websites without leaving JARVIS.</p>
+
+      <div class="workspace">
+        <div class="workspace-icon">⌘</div>
+        <h2>Website Builder</h2>
+        <p>Describe the complete website you want JARVIS to build. You will be able to see it in the live preview below.</p>
+        <textarea id="developmentPrompt" placeholder="Example: Build a premium construction company website with cinematic photography, smooth motion, interactive project galleries and a working contact form..."></textarea>
+        <button class="action-button" id="developmentSend">BUILD WEBSITE →</button>
+      </div>
+
+      <section class="preview-workspace" aria-label="Website live preview">
+        <div class="preview-heading">
+          <div>
+            <p class="eyebrow">LIVE WEBSITE ENVIRONMENT</p>
+            <h2>Website Preview</h2>
+          </div>
+          <span class="preview-state" id="previewStatus">AWAITING WEBSITE</span>
+        </div>
+        <div class="preview-toolbar">
+          <span class="preview-dot"></span><span class="preview-dot"></span><span class="preview-dot"></span>
+          <span class="preview-address" id="previewAddress">Your generated website will appear here</span>
+        </div>
+        <div class="preview-empty" id="previewEmpty">
+          <div class="preview-empty-icon">⌘</div>
+          <h3>Your website will appear here</h3>
+          <p>Give JARVIS a website brief above to generate your first live preview.</p>
+        </div>
+        <iframe
+          id="websitePreview"
+          title="Generated website preview"
+          sandbox="allow-scripts allow-forms allow-modals"
+          loading="lazy"
+          referrerpolicy="no-referrer"
+          hidden>
+        </iframe>
+      </section>
+
+      <div class="workspace revision-workspace">
+        <h2>Refine your website</h2>
+        <p>After a website has been generated, describe the changes you want JARVIS to make.</p>
+        <textarea id="revisionPrompt" placeholder="Example: Make the hero section more cinematic, change the color palette to charcoal and bronze, and add a project gallery..." disabled></textarea>
+        <button class="action-button" id="revisionSend" disabled>UPDATE WEBSITE →</button>
+      </div>
+    </section>
+
+    <section id="research" class="panel">
+      <p class="eyebrow">BUSINESS INTELLIGENCE</p>
+      <h1>Research Centre</h1>
+      <p class="subtitle">Your business research workspace.</p>
+      <div class="workspace">
+        <div class="workspace-icon">◎</div>
+        <h2>Research Module</h2>
+        <p>Describe the companies, industries or markets you want to investigate.</p>
+        <textarea id="researchPrompt" placeholder="Example: Research US construction companies in a selected state. Include their location, phone numbers and source links..."></textarea>
+        <button class="action-button" id="researchSend">START RESEARCH →</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>GOUSSARD DIGITAL</p>
+    <small>J.A.R.V.I.S PERSONAL INTELLIGENCE SYSTEM</small>
+  </footer>
+</div>
+<script src="script.js"></script>
+</body>
+</html>
