@@ -1,227 +1,568 @@
-const mic = document.getElementById("mic");
-const send = document.getElementById("send");
-const command = document.getElementById("command");
-const response = document.getElementById("response");
-const status = document.getElementById("status");
-const wave = document.getElementById("wave");
+
+/* =========================================================
+   J.A.R.V.I.S — WEBSITE BUILDER + AI ASSISTANT
+   ========================================================= */
+
+// Your existing Cloudflare Worker
+const WORKER_URL = "https://late-star-8ba1.ewangoussard6.workers.dev/";
+
+// Website currently being edited
+let currentWebsite = null;
+let isBuilding = false;
+let conversationHistory = [];
+
+// Elements
+const commandInput = document.getElementById("command");
+const sendButton = document.getElementById("send");
 const conversation = document.getElementById("conversation");
+const responseElement = document.getElementById("response");
+const statusElement = document.getElementById("status");
 const systemStatus = document.getElementById("systemStatus");
 
-// Existing JARVIS Cloudflare Worker connection
-const JARVIS_URL = "https://late-star-8ba1.ewangoussard6.workers.dev/";
+const developmentPrompt = document.getElementById("developmentPrompt");
+const developmentSend = document.getElementById("developmentSend");
+const revisionPrompt = document.getElementById("revisionPrompt");
+const revisionSend = document.getElementById("revisionSend");
 
-// Speech output: uses voices installed on this device/browser.
-let availableVoices = [];
+const websitePreview = document.getElementById("websitePreview");
+const previewEmpty = document.getElementById("previewEmpty");
+const previewStatus = document.getElementById("previewStatus");
+const previewAddress = document.getElementById("previewAddress");
 
-function loadVoices() {
-  if ("speechSynthesis" in window) {
-    availableVoices = speechSynthesis.getVoices();
-  }
-}
+const researchPrompt = document.getElementById("researchPrompt");
+const researchSend = document.getElementById("researchSend");
 
-if ("speechSynthesis" in window) {
-  loadVoices();
-  speechSynthesis.addEventListener("voiceschanged", loadVoices);
-}
+const micButton = document.getElementById("mic");
+const reactor = document.getElementById("reactor");
 
-function setStatus(message) {
-  status.textContent = message;
-  if (systemStatus) {
-    systemStatus.textContent =
-      message.includes("ERROR") ? "CHECK CONNECTION" : "SYSTEM ONLINE";
-  }
-}
+// ---------------------------------------------------------
+// NAVIGATION
+// ---------------------------------------------------------
 
-function addMessage(text, sender) {
-  const item = document.createElement("div");
-  item.className = sender === "user"
-    ? "message user-message"
-    : "message jarvis-message";
-
-  const label = document.createElement("span");
-  label.className = "message-label";
-  label.textContent = sender === "user" ? "YOU" : "J.A.R.V.I.S";
-
-  const paragraph = document.createElement("p");
-  paragraph.textContent = text;
-
-  item.append(label, paragraph);
-  conversation.appendChild(item);
-  conversation.scrollTop = conversation.scrollHeight;
-
-  // Keep the most recent 30 visible messages.
-  while (conversation.children.length > 30) {
-    conversation.removeChild(conversation.firstElementChild);
-  }
-}
-
-function speak(text) {
-  response.textContent = text;
-
-  if (!("speechSynthesis" in window)) {
-    setStatus("VOICE OUTPUT UNAVAILABLE");
-    return;
-  }
-
-  speechSynthesis.cancel();
-
-  const utterance = new SpeechSynthesisUtterance(text);
-  const preferredVoice = availableVoices.find(voice =>
-    /Google UK English Male|Microsoft George|Microsoft Ryan|Daniel|Arthur|Thomas/i.test(voice.name)
-  ) || availableVoices.find(voice =>
-    /English.*(UK|United Kingdom|British)/i.test(voice.name) &&
-    !/female/i.test(voice.name)
-  );
-
-  if (preferredVoice) {
-    utterance.voice = preferredVoice;
-    utterance.lang = preferredVoice.lang;
-  } else {
-    utterance.lang = "en-GB";
-  }
-
-  utterance.rate = 0.90;
-  utterance.pitch = 0.78;
-  utterance.volume = 1;
-
-  utterance.onstart = () => {
-    wave.classList.add("active");
-    document.getElementById("reactor")?.classList.add("speaking");
-  };
-
-  utterance.onend = () => {
-    wave.classList.remove("active");
-    document.getElementById("reactor")?.classList.remove("speaking");
-  };
-
-  speechSynthesis.speak(utterance);
-}
-
-async function processCommand(text) {
-  const input = text.trim();
-  if (!input) return;
-
-  addMessage(input, "user");
-  command.value = "";
-  setStatus("JARVIS IS THINKING...");
-  wave.classList.add("active");
-
-  try {
-    const result = await fetch(JARVIS_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: input })
+function openPanel(panelName) {
+    document.querySelectorAll(".panel").forEach(panel => {
+        panel.classList.remove("active");
     });
 
-    const data = await result.json();
+    document.querySelectorAll(".nav-btn").forEach(button => {
+        button.classList.remove("active");
+    });
 
-    if (!result.ok) {
-      throw new Error(data.error || "AI connection failed.");
+    const selectedPanel = document.getElementById(panelName);
+
+    if (selectedPanel) {
+        selectedPanel.classList.add("active");
     }
 
-    if (!data.reply) {
-      throw new Error("JARVIS returned an empty response.");
+    const selectedButton = document.querySelector(
+        `.nav-btn[data-panel="${panelName}"]`
+    );
+
+    if (selectedButton) {
+        selectedButton.classList.add("active");
     }
-
-    addMessage(data.reply, "jarvis");
-    speak(data.reply);
-    setStatus("JARVIS IS STANDING BY");
-
-  } catch (error) {
-    console.error("JARVIS error:", error);
-    const message = "I'm having trouble connecting to my AI brain. Please try again.";
-    addMessage(message, "jarvis");
-    speak(message);
-    setStatus("CONNECTION ERROR");
-  } finally {
-    wave.classList.remove("active");
-  }
-}
-
-send.addEventListener("click", () => {
-  processCommand(command.value);
-});
-
-command.addEventListener("keydown", event => {
-  if (event.key === "Enter") {
-    processCommand(command.value);
-  }
-});
-
-// Navigation between JARVIS workspaces
-function showPanel(panelId) {
-  document.querySelectorAll(".panel").forEach(panel => {
-    panel.classList.toggle("active", panel.id === panelId);
-  });
-
-  document.querySelectorAll(".nav-btn").forEach(button => {
-    button.classList.toggle("active", button.dataset.panel === panelId);
-  });
 }
 
 document.querySelectorAll("[data-panel]").forEach(button => {
-  button.addEventListener("click", () => showPanel(button.dataset.panel));
+    button.addEventListener("click", () => {
+        openPanel(button.dataset.panel);
+    });
 });
 
-// Development and research prompts currently go to Gemini as normal requests.
-// Live web research and automatic file generation require additional backend tools.
-document.getElementById("developmentSend").addEventListener("click", () => {
-  const prompt = document.getElementById("developmentPrompt").value.trim();
-  if (!prompt) return;
-  showPanel("home");
-  processCommand("Website development request: " + prompt);
-});
+// ---------------------------------------------------------
+// DISPLAY MESSAGES
+// ---------------------------------------------------------
 
-document.getElementById("researchSend").addEventListener("click", () => {
-  const prompt = document.getElementById("researchPrompt").value.trim();
-  if (!prompt) return;
-  showPanel("home");
-  processCommand("Business research request: " + prompt);
-});
+function addMessage(message, sender = "jarvis") {
+    if (!conversation) return;
 
-// Voice recognition
+    const messageBox = document.createElement("div");
+    messageBox.className =
+        sender === "user"
+            ? "message user-message"
+            : "message jarvis-message";
+
+    const label = document.createElement("span");
+    label.className = "message-label";
+    label.textContent = sender === "user" ? "YOU" : "J.A.R.V.I.S";
+
+    const paragraph = document.createElement("p");
+    paragraph.textContent = message;
+
+    messageBox.appendChild(label);
+    messageBox.appendChild(paragraph);
+
+    conversation.appendChild(messageBox);
+    messageBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function setStatus(message, busy = false) {
+    if (statusElement) {
+        statusElement.textContent = message;
+    }
+
+    if (systemStatus) {
+        systemStatus.textContent = busy ? "PROCESSING" : "SYSTEM ONLINE";
+    }
+
+    if (reactor) {
+        reactor.classList.toggle("working", busy);
+    }
+}
+
+// ---------------------------------------------------------
+// WORKER CONNECTION
+// ---------------------------------------------------------
+
+async function callWorker(payload) {
+    const response = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+    });
+
+    let data;
+
+    try {
+        data = await response.json();
+    } catch {
+        throw new Error("The AI server returned an unreadable response.");
+    }
+
+    if (!response.ok || data.error) {
+        throw new Error(data.error || `Server error: ${response.status}`);
+    }
+
+    return data;
+}
+
+// ---------------------------------------------------------
+// WEBSITE PREVIEW
+// ---------------------------------------------------------
+
+function createPreviewDocument(website) {
+    const html = website.html || "";
+    const css = website.css || "";
+    const js = website.js || "";
+
+    // Insert the generated CSS into the website document.
+    const styleTag = `<style>${css}</style>`;
+
+    let finalHTML = html;
+
+    if (/<\/head>/i.test(finalHTML)) {
+        finalHTML = finalHTML.replace(/<\/head>/i, `${styleTag}</head>`);
+    } else {
+        finalHTML = `${styleTag}${finalHTML}`;
+    }
+
+    // Insert generated JavaScript before the closing body tag.
+    // The script runs only inside the isolated preview iframe.
+    const scriptTag = `<script>${js.replace(/<\/script/gi, "<\\/script")}<\/script>`;
+
+    if (/<\/body>/i.test(finalHTML)) {
+        finalHTML = finalHTML.replace(/<\/body>/i, `${scriptTag}</body>`);
+    } else {
+        finalHTML += scriptTag;
+    }
+
+    return finalHTML;
+}
+
+function showWebsite(website) {
+    if (
+        !website ||
+        typeof website.html !== "string" ||
+        typeof website.css !== "string" ||
+        typeof website.js !== "string"
+    ) {
+        throw new Error("The generated website is incomplete.");
+    }
+
+    currentWebsite = {
+        html: website.html,
+        css: website.css,
+        js: website.js
+    };
+
+    const previewDocument = createPreviewDocument(currentWebsite);
+
+    websitePreview.removeAttribute("hidden");
+    previewEmpty.style.display = "none";
+
+    // Isolated live preview; the website does not replace JARVIS.
+    websitePreview.srcdoc = previewDocument;
+
+    previewStatus.textContent = "WEBSITE GENERATED";
+    previewAddress.textContent = "JARVIS LIVE PREVIEW";
+
+    // Allow website revisions.
+    revisionPrompt.disabled = false;
+    revisionSend.disabled = false;
+
+    setStatus("WEBSITE READY", false);
+}
+
+// ---------------------------------------------------------
+// BUILD A WEBSITE
+// ---------------------------------------------------------
+
+async function buildWebsite(prompt) {
+    if (!prompt.trim() || isBuilding) return;
+
+    isBuilding = true;
+    openPanel("development");
+
+    addMessage(prompt, "user");
+
+    setStatus("BUILDING WEBSITE...", true);
+    previewStatus.textContent = "GENERATING";
+    previewAddress.textContent = "JARVIS IS BUILDING YOUR WEBSITE";
+
+    developmentSend.disabled = true;
+    revisionSend.disabled = true;
+
+    if (previewEmpty) {
+        previewEmpty.style.display = "flex";
+    }
+
+    try {
+        const data = await callWorker({
+            action: "generate_website",
+            message: prompt
+        });
+
+        if (data.type !== "website" || !data.website) {
+            throw new Error("The AI did not return a complete website.");
+        }
+
+        showWebsite(data.website);
+
+        // Deliberately no spoken response during website creation.
+        addMessage("Website successfully generated. You can now preview it and request changes.", "jarvis");
+
+        if (responseElement) {
+            responseElement.textContent = "Website generated successfully.";
+        }
+
+    } catch (error) {
+        setStatus("BUILD FAILED", false);
+        previewStatus.textContent = "GENERATION FAILED";
+        previewAddress.textContent = "Please try again.";
+
+        addMessage(`Website generation failed: ${error.message}`, "jarvis");
+
+    } finally {
+        isBuilding = false;
+        developmentSend.disabled = false;
+        revisionSend.disabled = !currentWebsite;
+    }
+}
+
+// ---------------------------------------------------------
+// UPDATE AN EXISTING WEBSITE
+// ---------------------------------------------------------
+
+async function updateWebsite(prompt) {
+    if (!prompt.trim() || isBuilding) return;
+
+    if (!currentWebsite) {
+        addMessage("Build a website first, then I can update it.", "jarvis");
+        return;
+    }
+
+    isBuilding = true;
+
+    addMessage(prompt, "user");
+
+    setStatus("UPDATING WEBSITE...", true);
+    previewStatus.textContent = "UPDATING";
+
+    revisionSend.disabled = true;
+    developmentSend.disabled = true;
+
+    try {
+        const data = await callWorker({
+            action: "update_website",
+            message: prompt,
+            existingWebsite: currentWebsite
+        });
+
+        if (data.type !== "website" || !data.website) {
+            throw new Error("The AI did not return the updated website.");
+        }
+
+        showWebsite(data.website);
+
+        // No spoken response during revisions.
+        addMessage("Website updated. The new version is now visible in the preview.", "jarvis");
+
+    } catch (error) {
+        setStatus("UPDATE FAILED", false);
+        previewStatus.textContent = "UPDATE FAILED";
+
+        addMessage(`Website update failed: ${error.message}`, "jarvis");
+
+    } finally {
+        isBuilding = false;
+        developmentSend.disabled = false;
+        revisionSend.disabled = !currentWebsite;
+    }
+}
+
+// ---------------------------------------------------------
+// AUTOMATIC WEBSITE COMMAND DETECTION
+// ---------------------------------------------------------
+
+function isWebsiteRequest(message) {
+    const text = message.toLowerCase();
+
+    const keywords = [
+        "build a website",
+        "build me a website",
+        "create a website",
+        "create me a website",
+        "make a website",
+        "make me a website",
+        "design a website",
+        "develop a website",
+        "generate a website",
+        "build a landing page",
+        "create a landing page",
+        "build me a landing page",
+        "create me a landing page",
+        "website for a",
+        "website for my",
+        "build an ecommerce",
+        "create an ecommerce"
+    ];
+
+    return keywords.some(keyword => text.includes(keyword));
+}
+
+function isWebsiteRevision(message) {
+    const text = message.toLowerCase();
+
+    const keywords = [
+        "change the website",
+        "update the website",
+        "modify the website",
+        "improve the website",
+        "make the website",
+        "add to the website",
+        "remove from the website",
+        "change the hero",
+        "change the colors",
+        "change the colours",
+        "make it more realistic",
+        "add more animations",
+        "add 3d",
+        "add 3d effects",
+        "make it interactive"
+    ];
+
+    return currentWebsite &&
+        keywords.some(keyword => text.includes(keyword));
+}
+
+// ---------------------------------------------------------
+// NORMAL CHAT — VOICE IS ONLY USED HERE
+// ---------------------------------------------------------
+
+async function sendChat(message) {
+    if (!message.trim() || isBuilding) return;
+
+    addMessage(message, "user");
+
+    setStatus("THINKING...", true);
+
+    try {
+        const data = await callWorker({
+            action: "chat",
+            message,
+            history: conversationHistory.slice(-12)
+        });
+
+        const reply = data.reply || "I couldn't generate a response.";
+
+        conversationHistory.push(
+            { role: "user", parts: [{ text: message }] },
+            { role: "model", parts: [{ text: reply }] }
+        );
+
+        addMessage(reply, "jarvis");
+
+        if (responseElement) {
+            responseElement.textContent = reply;
+        }
+
+        // Normal conversation can use speech.
+        speak(reply);
+
+    } catch (error) {
+        addMessage(`Connection error: ${error.message}`, "jarvis");
+    } finally {
+        setStatus("JARVIS IS STANDING BY", false);
+    }
+}
+
+// ---------------------------------------------------------
+// MAIN COMMAND BOX
+// ---------------------------------------------------------
+
+async function handleCommand(message) {
+    const prompt = message.trim();
+
+    if (!prompt || isBuilding) return;
+
+    if (commandInput) {
+        commandInput.value = "";
+    }
+
+    // A clear new website request starts generation immediately.
+    if (isWebsiteRequest(prompt)) {
+        developmentPrompt.value = prompt;
+        await buildWebsite(prompt);
+        return;
+    }
+
+    // If a website already exists, likely design changes update it.
+    if (isWebsiteRevision(prompt)) {
+        revisionPrompt.value = prompt;
+        await updateWebsite(prompt);
+        return;
+    }
+
+    // Everything else is ordinary chat.
+    await sendChat(prompt);
+}
+
+if (sendButton) {
+    sendButton.addEventListener("click", () => {
+        handleCommand(commandInput.value);
+    });
+}
+
+if (commandInput) {
+    commandInput.addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            handleCommand(commandInput.value);
+        }
+    });
+}
+
+// ---------------------------------------------------------
+// DEVELOPMENT BUTTONS
+// ---------------------------------------------------------
+
+if (developmentSend) {
+    developmentSend.addEventListener("click", () => {
+        buildWebsite(developmentPrompt.value);
+    });
+}
+
+if (revisionSend) {
+    revisionSend.addEventListener("click", () => {
+        updateWebsite(revisionPrompt.value);
+    });
+}
+
+// ---------------------------------------------------------
+// RESEARCH MODULE
+// ---------------------------------------------------------
+
+if (researchSend) {
+    researchSend.addEventListener("click", async () => {
+        const prompt = researchPrompt.value.trim();
+
+        if (!prompt || isBuilding) return;
+
+        openPanel("home");
+        await sendChat(prompt);
+    });
+}
+
+// ---------------------------------------------------------
+// SPEECH OUTPUT — DISABLED DURING WEBSITE BUILDING
+// ---------------------------------------------------------
+
+function speak(message) {
+    if (!("speechSynthesis" in window)) return;
+    if (isBuilding) return;
+
+    window.speechSynthesis.cancel();
+
+    const utterance = new SpeechSynthesisUtterance(message);
+    utterance.rate = 1;
+    utterance.pitch = 0.95;
+
+    window.speechSynthesis.speak(utterance);
+}
+
+// ---------------------------------------------------------
+// VOICE INPUT
+// ---------------------------------------------------------
+
 const SpeechRecognition =
-  window.SpeechRecognition || window.webkitSpeechRecognition;
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+let recognition = null;
 
 if (SpeechRecognition) {
-  const recognition = new SpeechRecognition();
-  recognition.lang = "en-US";
-  recognition.continuous = false;
-  recognition.interimResults = false;
+    recognition = new SpeechRecognition();
+    recognition.lang = "en-US";
+    recognition.continuous = false;
+    recognition.interimResults = false;
 
-  mic.addEventListener("click", () => {
-    try {
-      setStatus("LISTENING...");
-      wave.classList.add("active");
-      recognition.start();
-    } catch (error) {
-      setStatus("VOICE ALREADY ACTIVE");
-    }
-  });
+    recognition.onstart = () => {
+        setStatus("LISTENING...", false);
+    };
 
-  recognition.onresult = event => {
-    const spokenText = event.results[0][0].transcript;
-    command.value = spokenText;
-    processCommand(spokenText);
-  };
+    recognition.onresult = event => {
+        const spokenText = event.results[0][0].transcript;
+        handleCommand(spokenText);
+    };
 
-  recognition.onend = () => {
-    wave.classList.remove("active");
-    if (status.textContent === "LISTENING...") {
-      setStatus("JARVIS IS STANDING BY");
-    }
-  };
+    recognition.onerror = () => {
+        setStatus("VOICE INPUT UNAVAILABLE", false);
+    };
 
-  recognition.onerror = event => {
-    console.error("Speech recognition error:", event.error);
-    wave.classList.remove("active");
-    setStatus("VOICE INPUT ERROR");
-  };
-} else {
-  mic.addEventListener("click", () => {
-    const message =
-      "Voice recognition is not supported in this browser. Please use the text command box.";
-    addMessage(message, "jarvis");
-    speak(message);
-  });
+    recognition.onend = () => {
+        if (!isBuilding) {
+            setStatus("JARVIS IS STANDING BY", false);
+        }
+    };
 }
+
+if (micButton) {
+    micButton.addEventListener("click", () => {
+        if (!recognition) {
+            addMessage("Voice recognition is not supported by this browser.", "jarvis");
+            return;
+        }
+
+        if (isBuilding) return;
+
+        try {
+            recognition.start();
+        } catch (error) {
+            console.log("Voice recognition is already active.");
+        }
+    });
+}
+
+// ---------------------------------------------------------
+// INITIALIZATION
+// ---------------------------------------------------------
+
+if (revisionPrompt) revisionPrompt.disabled = true;
+if (revisionSend) revisionSend.disabled = true;
+
+setStatus("JARVIS IS STANDING BY", false);
+
+console.log("J.A.R.V.I.S website builder initialized.");
+      
